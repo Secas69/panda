@@ -75,7 +75,7 @@ void comms_endpoint2_write(const uint8_t *data, uint32_t len) {
   UNUSED(len);
 }
 
-#ifdef ALLOW_DEBUG
+#if defined(ALLOW_DEBUG) && defined(STM32H7)
 static void __attribute__((noinline)) stack_guard_hit(void) {
   volatile uint32_t frame[4];
   frame[0] = 0U;
@@ -317,6 +317,7 @@ int comms_control_handler(ControlPacket_t *req, uint8_t *resp) {
         safety.controls_allowed = !safety.controls_allowed;
       }
       break;
+    #ifdef STM32H7
     // **** 0xf0: run the stack into its MPU guard, for testing
     case 0xf0:
       __set_MSP((uint32_t)&stack_guard + 32U);
@@ -381,6 +382,7 @@ int comms_control_handler(ControlPacket_t *req, uint8_t *resp) {
       } else {
       }
       break;
+    #endif  // STM32H7
     #endif
     // **** 0xf1: Clear CAN ring buffer.
     case 0xf1:
