@@ -77,6 +77,14 @@ static void BDMA_Channel0_IRQ_Handler(void) {
   uint8_t rx_buf_idx = (((BDMA_Channel0->CCR & BDMA_CCR_CT) >> BDMA_CCR_CT_Pos) == 1U) ? 0U : 1U;
   playback_buf = 1U - playback_buf;
 
+  // the swap is at most moments away when we're in step. if more than 1 ms is still left to play, an interrupt
+  // came late: take the other buffer, waiting here would repeat every time and starve the CAN interrupts
+  uint32_t samples_left = DMA1_Stream1->NDTR; // read before CT, a swap in between must not look like a full buffer left
+  uint8_t current_buf = (DMA1_Stream1->CR & DMA_SxCR_CT) >> DMA_SxCR_CT_Pos;
+  if ((current_buf == playback_buf) && (samples_left > (SOUND_TX_BUF_SIZE / 10U))) {
+    playback_buf = 1U - playback_buf;
+  }
+
   // wait until we're done playing the current buf
   for (uint32_t timeout_counter = 100000U; timeout_counter > 0U; timeout_counter--){
     uint8_t playing_buf = (DMA1_Stream1->CR & DMA_SxCR_CT) >> DMA_SxCR_CT_Pos;
